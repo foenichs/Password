@@ -91,7 +91,16 @@ public final class PasswordLogic implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onPlayerConfigure(AsyncPlayerConnectionConfigureEvent event) {
-        PlayerConfigurationConnection connection = event.getConnection();
+        try {
+            checkPassword(event.getConnection());
+        } catch (Throwable t) {
+            // The server only logs this and would let the player in
+            event.getConnection().disconnect(Component.text("Server requires correct password."));
+            throw t;
+        }
+    }
+
+    private void checkPassword(PlayerConfigurationConnection connection) {
         UUID uuid = connection.getProfile().getId();
         if (uuid == null) return;
 
@@ -197,7 +206,7 @@ public final class PasswordLogic implements Listener {
         String entered = view.getText("pw");
         if (entered == null) entered = "";
 
-        boolean correct = serverPassword.equals(entered);
+        boolean correct = !serverPassword.isBlank() && serverPassword.equals(entered);
 
         if (correct && autoWhitelist) {
             pendingWhitelist.add(uuid);
